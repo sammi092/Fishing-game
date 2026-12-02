@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>海洋環保小釣手：第三人稱單數大挑戰</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Tone.js 製作音效 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- 引入圓潤可愛的字體 -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+            overflow: hidden;
+            touch-action: none; /* 防止手機/平板拖曳時畫面捲動 */
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* 卡通描邊與陰影效果 */
+        .cartoon-box {
+            border: 4px solid #1e293b;
+            box-shadow: 0 6px 0 #1e293b;
+        }
+        .cartoon-btn {
+            border: 3px solid #1e293b;
+            box-shadow: 0 5px 0 #1e293b;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .cartoon-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #1e293b;
+        }
+
+        /* 海浪動畫 */
+        @keyframes waveFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(2deg); }
+        }
+        .float-item {
+            animation: waveFloat 3s ease-in-out infinite;
+        }
+
+        /* 魚兒游動與搖尾巴動畫 */
+        @keyframes tailWag {
+            0%, 100% { transform: rotate(-14deg); }
+            50% { transform: rotate(14deg); }
+        }
+        .fish-tail {
+            transform-origin: 18px 30px;
+            animation: tailWag 0.55s ease-in-out infinite;
+        }
+
+        /* 雲朵緩慢飄動 */
+        @keyframes cloudDrift {
+            0% { transform: translateX(-10px); }
+            50% { transform: translateX(15px); }
+            100% { transform: translateX(-10px); }
+        }
+        .cloud-drift {
+            animation: cloudDrift 8s ease-in-out infinite;
+        }
+
+        /* 海草搖曳動畫 */
+        @keyframes seaweedSway {
+            0%, 100% { transform: rotate(-6deg); }
+            50% { transform: rotate(6deg); }
+        }
+        .seaweed {
+            transform-origin: bottom center;
+            animation: seaweedSway 3.5s ease-in-out infinite;
+        }
+
+        /* 氣泡上升動畫 */
+        @keyframes bubbleRise {
+            0% { transform: translateY(0) scale(0.8); opacity: 0.7; }
+            100% { transform: translateY(-280px) scale(1.2); opacity: 0; }
+        }
+        .bubble {
+            animation: bubbleRise 5s ease-in infinite;
+        }
+
+        /* 錯誤震動動畫 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-10px); }
+            40% { transform: translateX(10px); }
+            60% { transform: translateX(-10px); }
+            80% { transform: translateX(10px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* 垃圾桶高亮與桶蓋微開效果 */
+        .bin-highlight {
+            transform: scale(1.08) translateY(-6px);
+            filter: brightness(1.08);
+        }
+        .bin-highlight .bin-lid {
+            transform: rotate(-8deg) translateY(-6px);
+        }
+        .bin-lid {
+            transform-origin: left bottom;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* 魚線垂釣動畫 */
+        #fishing-line {
+            transition: all 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+            transform-origin: top center;
+        }
+    </style>
+</head>
+<body class="bg-sky-300 w-screen h-screen flex flex-col justify-between relative">
+
+    <!-- 頂部狀態列 (木頭質感與金屬徽章風格) -->
+    <header id="game-header" class="hidden w-full bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-300 border-b-4 border-slate-800 px-3 sm:px-6 py-2 flex items-center justify-between z-30 shadow-md">
+        <div class="flex items-center gap-2 sm:gap-4">
+            <span id="stage-badge" class="bg-rose-500 text-white font-black px-3.5 py-1 rounded-full border-3 border-slate-800 text-xs sm:text-base shadow-[0_3px_0_#1e293b]">
+                第一關：淨灘分類
+            </span>
+            <span id="progress-text" class="font-black text-slate-800 bg-white/80 px-3 py-0.5 rounded-full border-2 border-slate-800 text-xs sm:text-base">
+                已清理：0 / 10
+            </span>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-4">
+            <div class="bg-white px-3 py-1 rounded-full border-3 border-slate-800 font-black text-slate-800 text-xs sm:text-base flex items-center gap-1 shadow-[0_3px_0_#1e293b]">
+                <span>⏱️</span>
+                <span id="timer-display">00:00</span>
+            </div>
+            <div class="bg-emerald-400 px-3 py-1 rounded-full border-3 border-slate-800 font-black text-slate-900 text-xs sm:text-base flex items-center gap-1 shadow-[0_3px_0_#1e293b]">
+                <span>⭐</span>
+                <span id="score-display">0</span>
+            </div>
+            <button onclick="toggleSound()" id="sound-btn" class="bg-white w-9 h-9 rounded-full border-3 border-slate-800 text-base hover:bg-slate-100 flex items-center justify-center shadow-[0_3px_0_#1e293b] active:translate-y-0.5 cursor-pointer" title="開關音效">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- 歡迎畫面 (Start Screen - 精緻海島插畫背景) -->
+    <div id="start-screen" class="absolute inset-0 z-40 bg-gradient-to-b from-sky-400 via-sky-200 to-cyan-400 flex flex-col items-center justify-center p-4 overflow-hidden">
+        <!-- 精緻天空太陽與光芒 -->
+        <svg class="absolute top-4 right-6 w-28 h-28 sm:w-36 sm:h-36 pointer-events-none" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="46" fill="#fef08a" opacity="0.5" class="animate-pulse"/>
+            <circle cx="60" cy="60" r="32" fill="#fde047" stroke="#1e293b" stroke-width="4"/>
+            <circle cx="51" cy="55" r="3" fill="#1e293b"/>
+            <circle cx="69" cy="55" r="3" fill="#1e293b"/>
+            <path d="M 53 65 Q 60 72 67 65" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+
+        <!-- 飄動卡通白雲 -->
+        <svg class="cloud-drift absolute top-8 left-6 w-36 sm:w-48 opacity-95 pointer-events-none" viewBox="0 0 180 80">
+            <path d="M 35 65 Q 15 65 15 48 Q 15 33 32 31 Q 38 12 62 12 Q 84 12 92 27 Q 108 22 122 33 Q 145 35 145 50 Q 145 65 125 65 Z" fill="#ffffff" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+        </svg>
+
+        <!-- 底部海浪與小島裝飾 -->
+        <svg class="absolute bottom-0 left-0 w-full h-32 sm:h-44 pointer-events-none" preserveAspectRatio="none" viewBox="0 0 1440 200">
+            <path d="M0,80 C320,140 420,20 720,80 C1020,140 1120,20 1440,80 L1440,200 L0,200 Z" fill="#0ea5e9" stroke="#1e293b" stroke-width="4"/>
+            <path d="M0,120 C360,60 540,170 900,110 C1180,65 1300,140 1440,110 L1440,200 L0,200 Z" fill="#0284c7" stroke="#1e293b" stroke-width="4"/>
+        </svg>
+        
+        <div class="bg-white/95 backdrop-blur-sm cartoon-box rounded-3xl p-5 sm:p-8 max-w-2xl w-full text-center relative z-10">
+            <div class="inline-flex items-center gap-2 bg-amber-300 border-3 border-slate-800 rounded-full px-4 py-1 font-black text-slate-800 text-xs sm:text-sm mb-3 shadow-[0_3px_0_#1e293b]">
+                <span>🎓</span> 國小六年級英文文法大冒險 <span>✨</span>
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-black text-slate-800 tracking-wide mb-1 leading-tight drop-shadow-sm">
+                🎣 海洋環保小釣手 🌊
+            </h1>
+            <h2 class="text-base sm:text-2xl font-black text-blue-600 mb-5">
+                第三人稱單數動詞變化挑戰賽
+            </h2>
+
+            <!-- 遊戲規則說明卡片 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-left mb-6">
+                <div class="bg-gradient-to-br from-emerald-50 to-teal-100 border-3 border-slate-800 rounded-2xl p-4 shadow-[0_4px_0_#1e293b]">
+                    <div class="font-black text-emerald-900 text-base sm:text-lg mb-1 flex items-center gap-2">
+                        <span class="bg-emerald-400 border-2 border-slate-800 rounded-lg px-1.5 py-0.5 text-sm">第1關</span>
+                        <span>淨灘垃圾分類</span>
+                    </div>
+                    <p class="text-slate-700 text-xs sm:text-sm font-medium leading-relaxed">
+                        海面上漂來許多<span class="font-black text-rose-600">原形動詞垃圾</span>！請拖曳到正確的 <span class="font-black bg-amber-300 border border-slate-800 px-1.5 rounded">+s</span>、<span class="font-black bg-amber-300 border border-slate-800 px-1.5 rounded">+es</span> 或 <span class="font-black bg-amber-300 border border-slate-800 px-1.5 rounded">+ies</span> 垃圾桶（共 10 題）。
+                    </p>
+                </div>
+                <div class="bg-gradient-to-br from-sky-50 to-blue-100 border-3 border-slate-800 rounded-2xl p-4 shadow-[0_4px_0_#1e293b]">
+                    <div class="font-black text-sky-900 text-base sm:text-lg mb-1 flex items-center gap-2">
+                        <span class="bg-sky-400 border-2 border-slate-800 rounded-lg px-1.5 py-0.5 text-sm">第2關</span>
+                        <span>文法釣魚大師</span>
+                    </div>
+                    <p class="text-slate-700 text-xs sm:text-sm font-medium leading-relaxed">
+                        海洋變乾淨後，魚兒帶著單字游出來囉！請依照正確英文語序，<span class="font-black text-blue-700">點擊釣起魚兒</span>，完成 3 個完整句子！
+                    </p>
+                </div>
+            </div>
+
+            <button onclick="startGame()" class="cartoon-btn bg-gradient-to-b from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-slate-900 font-black text-xl sm:text-2xl px-10 py-3.5 sm:py-4 rounded-2xl w-full sm:w-auto cursor-pointer">
+                🚀 出發去釣魚！
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== 第一關：海洋垃圾分類 ==================== -->
+    <div id="stage1-screen" class="hidden flex-1 w-full relative overflow-hidden flex flex-col justify-between">
+        <!-- 天空、遠方海島、白雲與精緻釣魚人船隻 -->
+        <div class="h-1/3 bg-gradient-to-b from-sky-400 via-sky-200 to-sky-100 relative flex items-end justify-between px-4 sm:px-8 pb-1">
+            <!-- 遠景白雲與海鷗 -->
+            <svg class="cloud-drift absolute top-2 left-1/3 w-28 sm:w-36 opacity-90 pointer-events-none" viewBox="0 0 180 80">
+                <path d="M 35 65 Q 15 65 15 48 Q 15 33 32 31 Q 38 12 62 12 Q 84 12 92 27 Q 108 22 122 33 Q 145 35 145 50 Q 145 65 125 65 Z" fill="#ffffff" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+            </svg>
+            <!-- 遠處小島 -->
+            <svg class="absolute bottom-0 right-1/3 w-36 sm:w-48 pointer-events-none opacity-90" viewBox="0 0 200 70">
+                <path d="M 10 70 Q 60 15 120 35 Q 160 45 190 70 Z" fill="#4ade80" stroke="#1e293b" stroke-width="3.5"/>
+                <!-- 迷你椰子樹 -->
+                <path d="M 85 32 Q 80 15 72 8" fill="none" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>
+                <path d="M 72 8 Q 60 5 55 14 M 72 8 Q 65 -2 78 2 M 72 8 Q 84 4 86 13" fill="none" stroke="#15803d" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>
+
+            <!-- 任務提示看板 (木牌風格) -->
+            <div class="bg-amber-50/95 border-3 border-slate-800 rounded-2xl p-2.5 sm:p-3.5 max-w-[220px] sm:max-w-md shadow-[0_4px_0_#1e293b] z-10 mb-3">
+                <div class="flex items-center gap-1.5 mb-0.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500 border border-slate-800"></span>
+                    <p class="text-xs font-black text-amber-800">環保小釣手任務</p>
+                </div>
+                <p class="text-xs sm:text-base font-black text-slate-800 leading-snug">
+                    把海上的動詞垃圾拖進正確的 <span class="text-rose-600 underline decoration-wavy">第三人稱單數</span> 垃圾桶！
+                </p>
+            </div>
+
+            <!-- 精緻卡通釣魚人與木船 SVG -->
+            <div class="w-40 sm:w-56 transform translate-y-3 z-20 pointer-events-none">
+                <svg viewBox="0 0 240 165" class="w-full h-auto drop-shadow-md">
+                    <!-- 釣魚線與浮標 -->
+                    <path d="M 12 42 L 12 95" stroke="#ffffff" stroke-width="2" stroke-dasharray="3 2"/>
+                    <circle cx="12" cy="95" r="4" fill="#ef4444" stroke="#1e293b" stroke-width="2"/>
+                    <!-- 碳纖維釣魚竿 (朝左伸出) -->
+                    <path d="M 105 88 Q 55 25 12 42" fill="none" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+                    <path d="M 105 88 Q 55 25 12 42" fill="none" stroke="#f97316" stroke-width="2" stroke-dasharray="8 10" stroke-linecap="round"/>
+                    <!-- 捲線器 -->
+                    <circle cx="88" cy="70" r="6" fill="#cbd5e1" stroke="#1e293b" stroke-width="2.5"/>
+
+                    <!-- 釣魚人後手臂 -->
+                    <path d="M 110 78 L 88 72" stroke="#fde047" stroke-width="9" stroke-linecap="round"/>
+                    <path d="M 110 78 L 88 72" stroke="#1e293b" stroke-width="3" stroke-linecap="round" fill="none"/>
+
+                    <!-- 釣魚人身體與釣魚背心 -->
+                    <rect x="104" y="68" width="36" height="44" rx="12" fill="#38bdf8" stroke="#1e293b" stroke-width="3.5"/>
+                    <!-- 救生背心 -->
+                    <path d="M 108 68 L 118 68 L 118 110 L 106 110 Z" fill="#f97316" stroke="#1e293b" stroke-width="3"/>
+                    <path d="M 126 68 L 136 68 L 138 110 L 126 110 Z" fill="#f97316" stroke="#1e293b" stroke-width="3"/>
+
+                    <!-- 釣魚人頭部 -->
+                    <circle cx="122" cy="46" r="22" fill="#fed7aa" stroke="#1e293b" stroke-width="3.5"/>
+                    <!-- 棕色頭髮鬢角 -->
+                    <path d="M 136 36 Q 145 44 140 54" fill="#78350f" stroke="#1e293b" stroke-width="3"/>
+                    <!-- 漁夫帽 -->
+                    <path d="M 95 38 Q 122 12 149 38 Z" fill="#facc15" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
+                    <path d="M 96 34 L 148 34" stroke="#ef4444" stroke-width="4"/>
+                    <ellipse cx="122" cy="38" rx="35" ry="6.5" fill="#eab308" stroke="#1e293b" stroke-width="3"/>
+                    <!-- 臉部表情 (朝左看) -->
+                    <circle cx="111" cy="46" r="2.8" fill="#1e293b"/>
+                    <circle cx="110" cy="45" r="1" fill="#ffffff"/>
+                    <ellipse cx="106" cy="52" rx="3.5" ry="2" fill="#fb7185" opacity="0.6"/>
+                    <path d="M 108 55 Q 114 60 120 55" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+
+                    <!-- 釣魚人前手臂握竿 -->
+                    <path d="M 126 78 L 96 74" stroke="#fed7aa" stroke-width="9" stroke-linecap="round"/>
+                    <circle cx="95" cy="74" r="5" fill="#fed7aa" stroke="#1e293b" stroke-width="2.5"/>
+
+                    <!-- 精緻木船 -->
+                    <path d="M 35 106 L 205 106 L 180 148 L 60 148 Z" fill="#d97706" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+                    <!-- 船身彩繪條紋與木紋 -->
+                    <path d="M 42 118 L 198 118" stroke="#fef08a" stroke-width="5"/>
+                    <path d="M 42 118 L 198 118" stroke="#1e293b" stroke-width="2"/>
+                    <path d="M 52 133 L 188 133" stroke="#92400e" stroke-width="2.5" stroke-dasharray="18 8"/>
+                    <!-- 船側救生圈 -->
+                    <circle cx="155" cy="126" r="13" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+                    <circle cx="155" cy="126" r="6" fill="#d97706" stroke="#1e293b" stroke-width="2.5"/>
+                    <path d="M 155 113 L 155 120 M 155 132 L 155 139 M 142 126 L 149 126 M 161 126 L 168 126" stroke="#ef4444" stroke-width="4"/>
+                </svg>
+            </div>
+        </div>
+
+        <!-- 海洋區域 (波浪邊界 + 海底裝飾 + 垃圾漂浮區) -->
+        <div id="ocean-trash-zone" class="flex-1 bg-gradient-to-b from-cyan-400 via-sky-500 to-blue-700 border-t-4 border-slate-800 relative flex flex-col justify-between p-3 sm:p-4">
+            <!-- 頂部海浪泡沫高光 -->
+            <div class="w-full h-3 bg-white/30 rounded-full -mt-2 mb-1 pointer-events-none"></div>
+
+            <!-- 海底珊瑚與海草背景裝飾 (不干擾點擊) -->
+            <svg class="absolute bottom-0 left-0 w-full h-32 pointer-events-none opacity-45" preserveAspectRatio="none" viewBox="0 0 1200 150">
+                <!-- 搖曳海草 -->
+                <path class="seaweed" d="M 80 150 Q 65 110 85 80 Q 100 50 80 25" fill="none" stroke="#10b981" stroke-width="10" stroke-linecap="round"/>
+                <path class="seaweed" style="animation-delay: 1s" d="M 110 150 Q 125 115 105 85 Q 90 60 110 40" fill="none" stroke="#059669" stroke-width="8" stroke-linecap="round"/>
+                <path class="seaweed" style="animation-delay: 0.5s" d="M 1080 150 Q 1065 105 1085 75 Q 1100 45 1080 20" fill="none" stroke="#10b981" stroke-width="10" stroke-linecap="round"/>
+                <!-- 卡通珊瑚 -->
+                <path d="M 320 150 L 320 110 M 320 125 L 300 105 M 320 120 L 340 100" fill="none" stroke="#fb7185" stroke-width="9" stroke-linecap="round"/>
+                <path d="M 880 150 L 880 115 M 880 130 L 860 110 M 880 125 L 900 105" fill="none" stroke="#f472b6" stroke-width="9" stroke-linecap="round"/>
+            </svg>
+
+            <!-- 垃圾生成容器 -->
+            <div id="trash-container" class="flex-1 relative w-full h-full">
+                <!-- 動態生成的精緻垃圾物件會放在這裡 -->
+            </div>
+
+            <!-- 底部三個精緻卡通分類垃圾桶 -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-8 max-w-4xl w-full mx-auto pt-1 pb-1 z-20">
+                <!-- 垃圾桶 1: -s -->
+                <div data-bin="s" class="trash-bin flex flex-col items-center justify-end transition-transform cursor-pointer select-none">
+                    <!-- 桶蓋 -->
+                    <div class="bin-lid w-11/12 sm:w-4/5 h-4 sm:h-5 bg-emerald-500 border-3 border-slate-800 rounded-t-xl relative flex justify-center shadow-sm">
+                        <div class="w-8 sm:w-12 h-2 bg-emerald-700 border-2 border-slate-800 rounded-t-md -mt-2.5"></div>
+                    </div>
+                    <!-- 桶身 -->
+                    <div class="w-full sm:w-11/12 bg-gradient-to-b from-emerald-400 to-emerald-500 border-4 border-slate-800 rounded-b-2xl rounded-t-md p-2 sm:p-3 shadow-[0_6px_0_#1e293b] flex flex-col items-center relative overflow-hidden">
+                        <!-- 立體垂直凹槽裝飾 -->
+                        <div class="bg-white border-3 border-slate-800 rounded-xl px-3 sm:px-5 py-0.5 sm:py-1 shadow-inner mb-1">
+                            <span class="text-emerald-600 font-black text-xl sm:text-3xl tracking-wider">+ s</span>
+                        </div>
+                        <span class="text-slate-900 font-black text-[11px] sm:text-sm text-center leading-tight">一般動詞直接加 s</span>
+                    </div>
+                </div>
+
+                <!-- 垃圾桶 2: -es -->
+                <div data-bin="es" class="trash-bin flex flex-col items-center justify-end transition-transform cursor-pointer select-none">
+                    <!-- 桶蓋 -->
+                    <div class="bin-lid w-11/12 sm:w-4/5 h-4 sm:h-5 bg-amber-500 border-3 border-slate-800 rounded-t-xl relative flex justify-center shadow-sm">
+                        <div class="w-8 sm:w-12 h-2 bg-amber-700 border-2 border-slate-800 rounded-t-md -mt-2.5"></div>
+                    </div>
+                    <!-- 桶身 -->
+                    <div class="w-full sm:w-11/12 bg-gradient-to-b from-amber-300 to-amber-400 border-4 border-slate-800 rounded-b-2xl rounded-t-md p-2 sm:p-3 shadow-[0_6px_0_#1e293b] flex flex-col items-center relative overflow-hidden">
+                        <div class="bg-white border-3 border-slate-800 rounded-xl px-3 sm:px-5 py-0.5 sm:py-1 shadow-inner mb-1">
+                            <span class="text-amber-600 font-black text-xl sm:text-3xl tracking-wider">+ es</span>
+                        </div>
+                        <span class="text-slate-900 font-black text-[11px] sm:text-sm text-center leading-tight">o, s, x, ch, sh 結尾</span>
+                    </div>
+                </div>
+
+                <!-- 垃圾桶 3: -ies -->
+                <div data-bin="ies" class="trash-bin flex flex-col items-center justify-end transition-transform cursor-pointer select-none">
+                    <!-- 桶蓋 -->
+                    <div class="bin-lid w-11/12 sm:w-4/5 h-4 sm:h-5 bg-rose-500 border-3 border-slate-800 rounded-t-xl relative flex justify-center shadow-sm">
+                        <div class="w-8 sm:w-12 h-2 bg-rose-700 border-2 border-slate-800 rounded-t-md -mt-2.5"></div>
+                    </div>
+                    <!-- 桶身 -->
+                    <div class="w-full sm:w-11/12 bg-gradient-to-b from-rose-400 to-rose-500 border-4 border-slate-800 rounded-b-2xl rounded-t-md p-2 sm:p-3 shadow-[0_6px_0_#1e293b] flex flex-col items-center relative overflow-hidden">
+                        <div class="bg-white border-3 border-slate-800 rounded-xl px-2.5 sm:px-4 py-0.5 sm:py-1 shadow-inner mb-1">
+                            <span class="text-rose-600 font-black text-lg sm:text-3xl tracking-wider">去y + ies</span>
+                        </div>
+                        <span class="text-slate-900 font-black text-[11px] sm:text-sm text-center leading-tight">子音 + y 結尾</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 關卡過場畫面 (Transition) ==================== -->
+    <div id="transition-screen" class="hidden absolute inset-0 z-40 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-gradient-to-b from-white to-sky-50 cartoon-box rounded-3xl p-6 sm:p-8 max-w-lg w-full text-center">
+            <div class="text-6xl mb-3 animate-bounce">✨🌊🐠</div>
+            <h2 class="text-2xl sm:text-4xl font-black text-slate-800 mb-2">海洋變乾淨啦！</h2>
+            <p class="text-slate-600 font-bold text-base sm:text-lg mb-6 leading-relaxed">
+                太棒了！你成功清理了所有垃圾，彩色熱帶魚都開心地游出來了！接下來準備進行 <span class="text-blue-600 font-black">3 回合釣魚造句挑戰</span>！
+            </p>
+            <button onclick="startStage2()" class="cartoon-btn bg-gradient-to-b from-sky-300 to-sky-500 hover:from-sky-200 hover:to-sky-400 text-slate-900 font-black text-xl px-8 py-4 rounded-2xl w-full cursor-pointer">
+                🎣 開始釣魚重組句子！
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== 第二關：釣魚重組句子 ==================== -->
+    <div id="stage2-screen" class="hidden flex-1 w-full relative overflow-hidden flex flex-col justify-between">
+        <!-- 上半部：天空、精緻釣魚人、木板句子重組區 -->
+        <div class="h-2/5 sm:h-5/12 bg-gradient-to-b from-sky-400 via-sky-200 to-sky-100 relative flex flex-col justify-between p-3 sm:p-4">
+            <!-- 背景白雲 -->
+            <svg class="cloud-drift absolute top-14 right-10 w-28 opacity-85 pointer-events-none" viewBox="0 0 180 80">
+                <path d="M 35 65 Q 15 65 15 48 Q 15 33 32 31 Q 38 12 62 12 Q 84 12 92 27 Q 108 22 122 33 Q 145 35 145 50 Q 145 65 125 65 Z" fill="#ffffff" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+            </svg>
+
+            <!-- 中文提示與操作按鈕 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 z-20">
+                <div class="bg-white/95 cartoon-box rounded-2xl px-4 py-2 flex-1 min-w-[230px]">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-black text-blue-700 bg-blue-100 border border-blue-300 px-2.5 py-0.5 rounded-full">🎯 請依序釣出正確英文句子</span>
+                        <span id="sentence-round-badge" class="text-xs font-black text-amber-800 bg-amber-200 px-2.5 py-0.5 rounded-full border border-slate-800">第 1 / 3 句</span>
+                    </div>
+                    <p id="chinese-prompt" class="text-base sm:text-xl font-black text-slate-800 mt-1">
+                        她在她的空閒時間看電視。
+                    </p>
+                </div>
+                <button onclick="undoLastFish()" class="cartoon-btn bg-gradient-to-b from-rose-300 to-rose-500 hover:from-rose-200 hover:to-rose-400 text-slate-900 font-black px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl text-sm sm:text-base cursor-pointer">
+                    ↩️ 放生重釣
+                </button>
+            </div>
+
+            <!-- 釣魚人與船 + 甲板句子組裝區 -->
+            <div class="relative flex-1 flex items-end">
+                <!-- 精緻釣魚人朝右釣魚 -->
+                <div class="w-32 sm:w-44 transform translate-y-3 z-20 pointer-events-none">
+                    <svg viewBox="0 0 240 165" class="w-full h-auto drop-shadow-md">
+                        <!-- 釣魚竿朝右伸出 -->
+                        <path d="M 135 88 Q 185 25 228 42" fill="none" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+                        <path d="M 135 88 Q 185 25 228 42" fill="none" stroke="#f97316" stroke-width="2" stroke-dasharray="8 10" stroke-linecap="round"/>
+                        <circle cx="152" cy="70" r="6" fill="#cbd5e1" stroke="#1e293b" stroke-width="2.5"/>
+
+                        <!-- 身體與背心 -->
+                        <rect x="100" y="68" width="36" height="44" rx="12" fill="#38bdf8" stroke="#1e293b" stroke-width="3.5"/>
+                        <path d="M 104 68 L 114 68 L 114 110 L 102 110 Z" fill="#f97316" stroke="#1e293b" stroke-width="3"/>
+                        <path d="M 122 68 L 132 68 L 134 110 L 122 110 Z" fill="#f97316" stroke="#1e293b" stroke-width="3"/>
+
+                        <!-- 頭部 -->
+                        <circle cx="118" cy="46" r="22" fill="#fed7aa" stroke="#1e293b" stroke-width="3.5"/>
+                        <path d="M 104 36 Q 95 44 100 54" fill="#78350f" stroke="#1e293b" stroke-width="3"/>
+                        <!-- 漁夫帽 -->
+                        <path d="M 91 38 Q 118 12 145 38 Z" fill="#facc15" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
+                        <path d="M 92 34 L 144 34" stroke="#ef4444" stroke-width="4"/>
+                        <ellipse cx="118" cy="38" rx="35" ry="6.5" fill="#eab308" stroke="#1e293b" stroke-width="3"/>
+                        <!-- 表情 (朝右看) -->
+                        <circle cx="129" cy="46" r="2.8" fill="#1e293b"/>
+                        <circle cx="130" cy="45" r="1" fill="#ffffff"/>
+                        <ellipse cx="134" cy="52" rx="3.5" ry="2" fill="#fb7185" opacity="0.6"/>
+                        <path d="M 120 55 Q 126 60 132 55" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+
+                        <!-- 手臂握竿 -->
+                        <path d="M 114 78 L 144 74" stroke="#fed7aa" stroke-width="9" stroke-linecap="round"/>
+                        <circle cx="145" cy="74" r="5" fill="#fed7aa" stroke="#1e293b" stroke-width="2.5"/>
+
+                        <!-- 精緻木船 -->
+                        <path d="M 35 106 L 205 106 L 180 148 L 60 148 Z" fill="#d97706" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
+                        <path d="M 42 118 L 198 118" stroke="#fef08a" stroke-width="5"/>
+                        <path d="M 42 118 L 198 118" stroke="#1e293b" stroke-width="2"/>
+                        <circle cx="85" cy="126" r="13" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+                        <circle cx="85" cy="126" r="6" fill="#d97706" stroke="#1e293b" stroke-width="2.5"/>
+                        <path d="M 85 113 L 85 120 M 85 132 L 85 139 M 72 126 L 79 126 M 91 126 L 98 126" stroke="#ef4444" stroke-width="4"/>
+                    </svg>
+                </div>
+
+                <!-- 已釣起的單字槽位區 (精緻木框組裝台) -->
+                <div id="sentence-slots" class="flex-1 bg-amber-50/95 border-4 border-slate-800 rounded-2xl p-2 sm:p-3 mb-1 ml-1 sm:ml-3 min-h-[68px] sm:min-h-[84px] flex flex-wrap items-center gap-1.5 sm:gap-2 shadow-[0_4px_0_#1e293b] z-20">
+                    <!-- 動態生成底線槽位 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 下半部：海洋釣魚區 (含豐富海底生態與氣泡) -->
+        <div id="ocean-fish-zone" class="flex-1 bg-gradient-to-b from-cyan-400 via-blue-500 to-indigo-800 border-t-4 border-slate-800 relative overflow-hidden">
+            <!-- 頂部海浪泡沫光影 -->
+            <div class="w-full h-3 bg-white/35 rounded-full pointer-events-none"></div>
+
+            <!-- 海底珊瑚礁、海草、海星與沙地背景 -->
+            <svg class="absolute bottom-0 left-0 w-full h-36 pointer-events-none" preserveAspectRatio="none" viewBox="0 0 1200 160">
+                <!-- 海底沙丘 -->
+                <path d="M 0 135 Q 300 115 600 135 Q 900 155 1200 130 L 1200 160 L 0 160 Z" fill="#fde68a" opacity="0.35"/>
+                <!-- 搖曳綠海草 -->
+                <path class="seaweed" d="M 90 155 Q 70 110 95 75 Q 115 45 90 15" fill="none" stroke="#34d399" stroke-width="11" stroke-linecap="round"/>
+                <path class="seaweed" style="animation-delay: 0.8s" d="M 125 155 Q 145 115 120 85 Q 100 55 125 30" fill="none" stroke="#10b981" stroke-width="9" stroke-linecap="round"/>
+                <path class="seaweed" style="animation-delay: 1.4s" d="M 1090 155 Q 1070 105 1095 70 Q 1115 40 1090 15" fill="none" stroke="#34d399" stroke-width="11" stroke-linecap="round"/>
+                <!-- 粉紅鹿角珊瑚 -->
+                <path d="M 280 150 L 280 105 M 280 125 L 255 100 M 280 118 L 305 95" fill="none" stroke="#fb7185" stroke-width="10" stroke-linecap="round"/>
+                <path d="M 920 150 L 920 110 M 920 128 L 895 105 M 920 120 L 945 98" fill="none" stroke="#f472b6" stroke-width="10" stroke-linecap="round"/>
+                <!-- 可愛小海星 -->
+                <polygon points="520,132 525,142 536,143 528,150 530,160 520,154 510,160 512,150 504,143 515,142" fill="#facc15" opacity="0.8"/>
+            </svg>
+
+            <!-- 上升氣泡裝飾 -->
+            <div class="bubble absolute bottom-6 left-1/4 w-3 h-3 rounded-full bg-white/40 border border-white/70 pointer-events-none"></div>
+            <div class="bubble absolute bottom-10 left-2/3 w-4 h-4 rounded-full bg-white/35 border border-white/70 pointer-events-none" style="animation-delay: 2s"></div>
+            <div class="bubble absolute bottom-4 left-1/2 w-2.5 h-2.5 rounded-full bg-white/45 pointer-events-none" style="animation-delay: 3.5s"></div>
+
+            <!-- 釣魚線 SVG 層 -->
+            <svg id="fishing-line-svg" class="absolute inset-0 w-full h-full pointer-events-none z-30">
+                <line id="fishing-line" x1="145" y1="0" x2="145" y2="0" stroke="#ffffff" stroke-width="3.5" stroke-dasharray="5 3" opacity="0"/>
+                <circle id="fishing-hook" cx="145" cy="0" r="7" fill="#facc15" stroke="#1e293b" stroke-width="2.5" opacity="0"/>
+            </svg>
+
+            <!-- 游動的單字魚群容器 -->
+            <div id="fish-container" class="w-full h-full relative">
+                <!-- 動態生成的精緻單字魚會放在這裡 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 遊戲通關結算畫面 (End Screen) ==================== -->
+    <div id="end-screen" class="hidden absolute inset-0 z-50 bg-gradient-to-b from-amber-200 via-sky-200 to-blue-400 flex items-center justify-center p-4">
+        <div class="bg-white/95 cartoon-box rounded-3xl p-6 sm:p-10 max-w-lg w-full text-center">
+            <div class="text-6xl mb-3 animate-bounce">🏆🎣🌟</div>
+            <h2 class="text-3xl sm:text-4xl font-black text-slate-800 mb-2">恭喜成為海洋文法大師！</h2>
+            <p class="text-slate-600 font-bold mb-6">你已經成功守護了海洋並完成所有造句挑戰！</p>
+
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="bg-amber-100 border-3 border-slate-800 rounded-2xl p-4 shadow-[0_4px_0_#1e293b]">
+                    <div class="text-sm font-black text-slate-600">總花費時間</div>
+                    <div id="final-time" class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">00:00</div>
+                </div>
+                <div class="bg-emerald-100 border-3 border-slate-800 rounded-2xl p-4 shadow-[0_4px_0_#1e293b]">
+                    <div class="text-sm font-black text-slate-600">最終獲得積分</div>
+                    <div id="final-score" class="text-2xl sm:text-3xl font-black text-emerald-700 mt-1">0</div>
+                </div>
+            </div>
+
+            <button onclick="restartNewRound()" class="cartoon-btn bg-gradient-to-b from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-slate-900 font-black text-xl px-8 py-4 rounded-2xl w-full cursor-pointer">
+                🔄 再玩一輪（新題目）
+            </button>
+        </div>
+    </div>
+
+    <!-- 浮動回饋提示 (Toast) -->
+    <div id="feedback-toast" class="hidden fixed top-20 left-1/2 transform -translate-x-1/2 z-50 px-6 py-2.5 rounded-full border-4 border-slate-800 font-black text-base sm:text-xl shadow-xl transition-all pointer-events-none">
+    </div>
+
+    <script>
+        // ==================== 1. 題庫資料庫 ====================
+        // 第一關：課本單字 + 30個國小六年級必學動詞 (共37個)
+        const VERB_POOL = [
+            // 課本核心單字 (翰林 Unit 3)
+            { base: "listen", type: "s", result: "listens", zh: "聽" },
+            { base: "play", type: "s", result: "plays", zh: "玩/打球" },
+            { base: "ride", type: "s", result: "rides", zh: "騎" },
+            { base: "surf", type: "s", result: "surfs", zh: "衝浪/上網" },
+            { base: "go", type: "es", result: "goes", zh: "去" },
+            { base: "watch", type: "es", result: "watches", zh: "看(電視)" },
+            { base: "study", type: "ies", result: "studies", zh: "研讀" },
+
+            // 國小六年級常考動詞 (+ s)
+            { base: "read", type: "s", result: "reads", zh: "閱讀" },
+            { base: "write", type: "s", result: "writes", zh: "寫" },
+            { base: "eat", type: "s", result: "eats", zh: "吃" },
+            { base: "drink", type: "s", result: "drinks", zh: "喝" },
+            { base: "sleep", type: "s", result: "sleeps", zh: "睡覺" },
+            { base: "run", type: "s", result: "runs", zh: "跑步" },
+            { base: "swim", type: "s", result: "swims", zh: "游泳" },
+            { base: "walk", type: "s", result: "walks", zh: "走路" },
+            { base: "sing", type: "s", result: "sings", zh: "唱歌" },
+            { base: "dance", type: "s", result: "dances", zh: "跳舞" },
+            { base: "draw", type: "s", result: "draws", zh: "畫畫" },
+            { base: "cook", type: "s", result: "cooks", zh: "煮飯" },
+            { base: "clean", type: "s", result: "cleans", zh: "打掃" },
+            { base: "help", type: "s", result: "helps", zh: "幫忙" },
+            { base: "like", type: "s", result: "likes", zh: "喜歡" },
+            { base: "want", type: "s", result: "wants", zh: "想要" },
+            { base: "make", type: "s", result: "makes", zh: "製作" },
+            { base: "take", type: "s", result: "takes", zh: "拿/搭乘" },
+            { base: "buy", type: "s", result: "buys", zh: "買 (母音+y)" },
+            { base: "say", type: "s", result: "says", zh: "說 (母音+y)" },
+
+            // 國小六年級常考動詞 (+ es)
+            { base: "do", type: "es", result: "does", zh: "做" },
+            { base: "wash", type: "es", result: "washes", zh: "洗" },
+            { base: "brush", type: "es", result: "brushes", zh: "刷" },
+            { base: "teach", type: "es", result: "teaches", zh: "教" },
+            { base: "catch", type: "es", result: "catches", zh: "接/抓" },
+            { base: "fix", type: "es", result: "fixes", zh: "修理" },
+            { base: "miss", type: "es", result: "misses", zh: "想念/錯過" },
+            { base: "kiss", type: "es", result: "kisses", zh: "親吻" },
+
+            // 國小六年級常考動詞 (去y + ies)
+            { base: "fly", type: "ies", result: "flies", zh: "飛" },
+            { base: "cry", type: "ies", result: "cries", zh: "哭" },
+            { base: "try", type: "ies", result: "tries", zh: "嘗試" },
+            { base: "carry", type: "ies", result: "carries", zh: "搬運" },
+            { base: "worry", type: "ies", result: "worries", zh: "擔心" }
+        ];
+
+        // 垃圾桶圖示 SVG 生成器 (無外框、更精緻的立體卡通插畫風格)
+        const TRASH_ICONS = [
+            // 1. 皺褶塑膠寶特瓶 (含反光、瓶蓋螺紋、標籤高光)
+            `<svg viewBox="0 0 80 80" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto drop-shadow-[0_6px_4px_rgba(15,23,42,0.45)]">
+                <!-- 瓶蓋 -->
+                <rect x="30" y="6" width="20" height="9" rx="3" fill="#ef4444" stroke="#1e293b" stroke-width="3"/>
+                <line x1="34" y1="6" x2="34" y2="15" stroke="#991b1b" stroke-width="2"/>
+                <line x1="40" y1="6" x2="40" y2="15" stroke="#991b1b" stroke-width="2"/>
+                <line x1="46" y1="6" x2="46" y2="15" stroke="#991b1b" stroke-width="2"/>
+                <!-- 瓶頸環 -->
+                <rect x="28" y="15" width="24" height="4" rx="2" fill="#dc2626" stroke="#1e293b" stroke-width="2.5"/>
+                <!-- 瓶身 (帶點壓扁波浪感) -->
+                <path d="M 31 19 L 49 19 L 56 30 C 58 34 54 38 56 43 C 58 48 55 54 56 64 C 56 70 51 73 40 73 C 29 73 24 70 24 64 C 25 54 22 48 24 43 C 26 38 22 34 24 30 Z" fill="#bae6fd" fill-opacity="0.92" stroke="#1e293b" stroke-width="3.2" stroke-linejoin="round"/>
+                <!-- 瓶身標籤 -->
+                <path d="M 24 38 Q 40 41 56 38 L 56 54 Q 40 57 24 54 Z" fill="#0284c7" stroke="#1e293b" stroke-width="2.5"/>
+                <!-- 塑膠反光高光 -->
+                <path d="M 30 24 L 29 33 M 29 58 L 29 66" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+                <!-- 壓痕線條 -->
+                <path d="M 32 62 Q 40 65 48 62" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>`,
+
+            // 2. 壓扁的汽水鋁罐 (含拉環、金屬漸層、高光)
+            `<svg viewBox="0 0 80 80" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto drop-shadow-[0_6px_4px_rgba(15,23,42,0.45)]">
+                <!-- 罐身 -->
+                <path d="M 22 18 L 58 18 L 55 34 L 59 46 L 56 64 C 56 68 48 70 40 70 C 32 70 24 68 24 64 L 21 46 L 25 34 Z" fill="#f43f5e" stroke="#1e293b" stroke-width="3.2" stroke-linejoin="round"/>
+                <!-- 罐身白色流線裝飾 -->
+                <path d="M 23 32 Q 40 40 57 28 L 58 42 Q 40 52 22 44 Z" fill="#ffe4e6"/>
+                <!-- 頂部金屬蓋與拉環 -->
+                <ellipse cx="40" cy="18" rx="18" ry="5.5" fill="#cbd5e1" stroke="#1e293b" stroke-width="3"/>
+                <ellipse cx="42" cy="17.5" rx="6" ry="2.2" fill="none" stroke="#475569" stroke-width="2"/>
+                <!-- 底部金屬邊 -->
+                <path d="M 24 63 Q 40 69 56 63" fill="none" stroke="#94a3b8" stroke-width="3.5" stroke-linecap="round"/>
+                <!-- 金屬高光與凹痕 -->
+                <line x1="29" y1="24" x2="28" y2="58" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+                <path d="M 34 38 L 46 35" stroke="#9f1239" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>`,
+
+            // 3. 卡通香蕉皮 (四瓣果皮、果蒂、斑點細節)
+            `<svg viewBox="0 0 80 80" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto drop-shadow-[0_6px_4px_rgba(15,23,42,0.45)]">
+                <!-- 後方果皮 -->
+                <path d="M 38 22 C 30 30 22 42 26 52 C 32 45 36 36 40 28 Z" fill="#ca8a04" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+                <!-- 左側果皮 -->
+                <path d="M 37 22 C 24 32 10 46 12 58 C 20 56 29 45 38 30 Z" fill="#facc15" stroke="#1e293b" stroke-width="3.2" stroke-linejoin="round"/>
+                <!-- 右側果皮 -->
+                <path d="M 43 22 C 56 32 70 46 68 58 C 60 56 51 45 42 30 Z" fill="#facc15" stroke="#1e293b" stroke-width="3.2" stroke-linejoin="round"/>
+                <!-- 中央正前方果皮 -->
+                <path d="M 37 22 L 43 22 C 46 38 48 54 40 66 C 32 54 34 38 37 22 Z" fill="#fef08a" stroke="#1e293b" stroke-width="3.2" stroke-linejoin="round"/>
+                <!-- 頂部深褐色果蒂 -->
+                <path d="M 36 12 L 44 12 L 43 22 L 37 22 Z" fill="#78350f" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+                <!-- 香蕉熟成斑點 -->
+                <circle cx="21" cy="48" r="1.8" fill="#854d0e"/>
+                <circle cx="58" cy="47" r="2" fill="#854d0e"/>
+                <circle cx="40" cy="52" r="1.5" fill="#a16207"/>
+            </svg>`,
+
+            // 4. 破舊零食洋芋片袋 (鋸齒封口、亮麗包裝、皺褶反光)
+            `<svg viewBox="0 0 80 80" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto drop-shadow-[0_6px_4px_rgba(15,23,42,0.45)]">
+                <!-- 袋身主體 -->
+                <path d="M 18 14 L 24 17 L 30 14 L 36 17 L 42 14 L 48 17 L 54 14 L 62 15 C 60 32 63 48 61 65 L 54 63 L 48 66 L 42 63 L 36 66 L 30 63 L 24 66 L 18 64 C 20 48 17 32 18 14 Z" fill="#fb923c" stroke="#1e293b" stroke-width="3.2" stroke-linejoin="round"/>
+                <!-- 中間紅色橫幅 -->
+                <path d="M 19 28 Q 40 32 61 27 L 61 50 Q 40 55 19 50 Z" fill="#ef4444" stroke="#1e293b" stroke-width="2.5"/>
+                <!-- 黃色圓形標誌 -->
+                <circle cx="40" cy="39" r="10" fill="#fde047" stroke="#1e293b" stroke-width="2"/>
+                <!-- 塑膠反光與揉皺線 -->
+                <path d="M 24 20 L 24 25 M 55 54 L 54 60" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M 26 56 L 34 53" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
+            </svg>`,
+
+            // 5. 漂流舊木箱 (木紋、釘子、立體斜角)
+            `<svg viewBox="0 0 80 80" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto drop-shadow-[0_6px_4px_rgba(15,23,42,0.45)]">
+                <!-- 箱子主體 -->
+                <rect x="14" y="18" width="52" height="46" rx="4" fill="#d97706" stroke="#1e293b" stroke-width="3.2"/>
+                <!-- 內框木板 -->
+                <rect x="21" y="25" width="38" height="32" fill="#f59e0b" stroke="#1e293b" stroke-width="2.5"/>
+                <!-- 斜向補強木條 -->
+                <line x1="21" y1="25" x2="59" y2="57" stroke="#b45309" stroke-width="6"/>
+                <line x1="21" y1="25" x2="59" y2="57" stroke="#1e293b" stroke-width="2"/>
+                <!-- 橫向木板縫隙 -->
+                <line x1="21" y1="36" x2="59" y2="36" stroke="#78350f" stroke-width="2"/>
+                <line x1="21" y1="46" x2="59" y2="46" stroke="#78350f" stroke-width="2"/>
+                <!-- 四角鐵釘 -->
+                <circle cx="17.5" cy="21.5" r="1.5" fill="#1e293b"/>
+                <circle cx="62.5" cy="21.5" r="1.5" fill="#1e293b"/>
+                <circle cx="17.5" cy="60.5" r="1.5" fill="#1e293b"/>
+                <circle cx="62.5" cy="60.5" r="1.5" fill="#1e293b"/>
+            </svg>`,
+
+            // 6. 廢棄舊輪胎 (胎紋、輪框細節)
+            `<svg viewBox="0 0 80 80" class="w-16 h-16 sm:w-20 sm:h-20 mx-auto drop-shadow-[0_6px_4px_rgba(15,23,42,0.45)]">
+                <!-- 外胎 -->
+                <circle cx="40" cy="42" r="27" fill="#334155" stroke="#1e293b" stroke-width="3.5"/>
+                <!-- 內胎環 -->
+                <circle cx="40" cy="42" r="16" fill="#64748b" stroke="#1e293b" stroke-width="3"/>
+                <!-- 中心透明孔洞 (露出海水藍色) -->
+                <circle cx="40" cy="42" r="9" fill="#0ea5e9" stroke="#1e293b" stroke-width="2.5"/>
+                <!-- 胎面紋路與反光 -->
+                <path d="M 22 25 A 24 24 0 0 1 56 23" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+                <path d="M 18 42 L 24 42 M 56 42 L 62 42 M 40 20 L 40 26 M 40 58 L 40 64" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+            </svg>`
+        ];
+
+        // 第二關：30句課本目標句型造句 (融入各種人稱 I/you/we/they/he/she 交錯練習)
+        const SENTENCE_POOL = [
+            // 各種人稱的疑問句 (do / does 交錯)
+            { zh: "你在你的空閒時間做什麼？", tokens: ["What", "do", "you", "do", "in", "your", "free", "time", "?"] },
+            { zh: "她在她的空閒時間做什麼？", tokens: ["What", "does", "she", "do", "in", "her", "free", "time", "?"] },
+            { zh: "他們在他們的空閒時間做什麼？", tokens: ["What", "do", "they", "do", "in", "their", "free", "time", "?"] },
+            { zh: "他在他的空閒時間做什麼？", tokens: ["What", "does", "he", "do", "in", "his", "free", "time", "?"] },
+            { zh: "Tina 在她的空閒時間做什麼？", tokens: ["What", "does", "Tina", "do", "in", "her", "free", "time", "?"] },
+            { zh: "你哥哥在他的空閒時間做什麼？", tokens: ["What", "does", "your", "brother", "do", "in", "his", "free", "time", "?"] },
+
+            // 第一人稱 (I / We) 造句
+            { zh: "我在我的空閒時間去慢跑。", tokens: ["I", "go", "jogging", "in", "my", "free", "time", "."] },
+            { zh: "我在我的空閒時間聽音樂。", tokens: ["I", "listen", "to", "music", "in", "my", "free", "time", "."] },
+            { zh: "我在我的空閒時間看書。", tokens: ["I", "read", "books", "in", "my", "free", "time", "."] },
+            { zh: "我們在我們的空閒時間打籃球。", tokens: ["We", "play", "basketball", "in", "our", "free", "time", "."] },
+            { zh: "我們在我們的空閒時間騎腳踏車。", tokens: ["We", "ride", "a", "bike", "in", "our", "free", "time", "."] },
+            { zh: "我們在我們的空閒時間看電視。", tokens: ["We", "watch", "TV", "in", "our", "free", "time", "."] },
+
+            // 第二人稱與第三人稱複數 (You / They) 造句
+            { zh: "你在你的空閒時間上網。", tokens: ["You", "surf", "the", "Internet", "in", "your", "free", "time", "."] },
+            { zh: "你在你的空閒時間讀英文。", tokens: ["You", "study", "English", "in", "your", "free", "time", "."] },
+            { zh: "他們在他們的空閒時間打棒球。", tokens: ["They", "play", "baseball", "in", "their", "free", "time", "."] },
+            { zh: "他們在他們的空閒時間游泳。", tokens: ["They", "swim", "in", "their", "free", "time", "."] },
+            { zh: "他們在他們的空閒時間放風箏。", tokens: ["They", "fly", "a", "kite", "in", "their", "free", "time", "."] },
+            { zh: "他們在放學後做他們的功課。", tokens: ["They", "do", "their", "homework", "after", "school", "."] },
+
+            // 第三人稱單數 (He / She / 人名) 造句
+            { zh: "她在她的空閒時間看電視。", tokens: ["She", "watches", "TV", "in", "her", "free", "time", "."] },
+            { zh: "他在他的空閒時間去慢跑。", tokens: ["He", "goes", "jogging", "in", "his", "free", "time", "."] },
+            { zh: "Tina 在她的空閒時間聽音樂。", tokens: ["Tina", "listens", "to", "music", "in", "her", "free", "time", "."] },
+            { zh: "他在他的空閒時間打棒球。", tokens: ["He", "plays", "baseball", "in", "his", "free", "time", "."] },
+            { zh: "她在她的空閒時間打籃球。", tokens: ["She", "plays", "basketball", "in", "her", "free", "time", "."] },
+            { zh: "Tom 在他的空閒時間騎腳踏車。", tokens: ["Tom", "rides", "a", "bike", "in", "his", "free", "time", "."] },
+            { zh: "她在她的空閒時間讀英文。", tokens: ["She", "studies", "English", "in", "her", "free", "time", "."] },
+            { zh: "他在他的空閒時間上網。", tokens: ["He", "surfs", "the", "Internet", "in", "his", "free", "time", "."] },
+            { zh: "我哥哥在他的空閒時間看書。", tokens: ["My", "brother", "reads", "books", "in", "his", "free", "time", "."] },
+            { zh: "我姐姐在她的空閒時間跳舞。", tokens: ["My", "sister", "dances", "in", "her", "free", "time", "."] },
+            { zh: "她在放學後做她的功課。", tokens: ["She", "does", "her", "homework", "after", "school", "."] },
+            { zh: "他每天早上刷他的牙。", tokens: ["He", "brushes", "his", "teeth", "every", "morning", "."] }
+        ];
+
+        // ==================== 2. 遊戲狀態與音效系統 ====================
+        let gameState = {
+            score: 0,
+            seconds: 0,
+            timerInterval: null,
+            soundEnabled: true,
+            // 第一關狀態
+            stage1Questions: [],
+            stage1Solved: 0,
+            // 第二關狀態
+            stage2Sentences: [],
+            currentSentenceIdx: 0,
+            currentSlotIdx: 0,
+            fishEntities: [],
+            animationFrameId: null
+        };
+
+        // Tone.js 音效合成器
+        let synth = null;
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -6;
+            }
+        }
+
+        function playSound(type) {
+            if (!gameState.soundEnabled) return;
+            try {
+                initAudio();
+                if (Tone.context.state !== 'running') Tone.start();
+                const now = Tone.now();
+                if (type === 'correct') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5"], "16n", now);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease(["E3", "Eb3"], "8n", now);
+                } else if (type === 'catch') {
+                    synth.triggerAttackRelease(["G4", "C5"], "16n", now);
+                } else if (type === 'win') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5", "C6"], "8n", now);
+                }
+            } catch (e) {
+                // 忽略瀏覽器自動播放限制錯誤
+            }
+        }
+
+        function toggleSound() {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            document.getElementById('sound-btn').textContent = gameState.soundEnabled ? '🔊' : '🔇';
+        }
+
+        // 顯示浮動提示訊息
+        let toastTimeout;
+        function showToast(msg, isSuccess = true) {
+            const toast = document.getElementById('feedback-toast');
+            toast.textContent = msg;
+            toast.className = `fixed top-20 left-1/2 transform -translate-x-1/2 z-50 px-6 py-2.5 rounded-full border-4 border-slate-800 font-black text-base sm:text-xl shadow-xl transition-all pointer-events-none ${
+                isSuccess ? 'bg-emerald-400 text-slate-900' : 'bg-rose-500 text-white'
+            }`;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 1400);
+        }
+
+        // 洗牌演算法 (Fisher-Yates)
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        // 計時器控制
+        function startTimer() {
+            clearInterval(gameState.timerInterval);
+            gameState.timerInterval = setInterval(() => {
+                gameState.seconds++;
+                const mins = String(Math.floor(gameState.seconds / 60)).padStart(2, '0');
+                const secs = String(gameState.seconds % 60).padStart(2, '0');
+                document.getElementById('timer-display').textContent = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        function updateScore(points) {
+            gameState.score = Math.max(0, gameState.score + points);
+            document.getElementById('score-display').textContent = gameState.score;
+        }
+
+        // ==================== 3. 遊戲流程控制 ====================
+        function startGame() {
+            initAudio();
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-header').classList.remove('hidden');
+            gameState.score = 0;
+            gameState.seconds = 0;
+            updateScore(0);
+            startTimer();
+            initStage1();
+        }
+
+        function restartNewRound() {
+            document.getElementById('end-screen').classList.add('hidden');
+            document.getElementById('game-header').classList.remove('hidden');
+            gameState.score = 0;
+            gameState.seconds = 0;
+            updateScore(0);
+            startTimer();
+            initStage1();
+        }
+
+        // ==================== 4. 第一關邏輯：海洋垃圾分類 ====================
+        function initStage1() {
+            document.getElementById('stage1-screen').classList.remove('hidden');
+            document.getElementById('stage2-screen').classList.add('hidden');
+            document.getElementById('stage-badge').textContent = '第一關：淨灘分類';
+            document.getElementById('stage-badge').className = 'bg-rose-500 text-white font-bold px-3 py-1 rounded-full border-2 border-slate-800 text-sm sm:text-base';
+
+            // 隨機挑選 10 個動詞（確保 s, es, ies 都有出現）
+            const sList = shuffleArray(VERB_POOL.filter(v => v.type === 's')).slice(0, 4);
+            const esList = shuffleArray(VERB_POOL.filter(v => v.type === 'es')).slice(0, 3);
+            const iesList = shuffleArray(VERB_POOL.filter(v => v.type === 'ies')).slice(0, 3);
+            gameState.stage1Questions = shuffleArray([...sList, ...esList, ...iesList]);
+            gameState.stage1Solved = 0;
+
+            updateStage1Progress();
+            renderTrashItems();
+        }
+
+        function updateStage1Progress() {
+            document.getElementById('progress-text').textContent = `已清理：${gameState.stage1Solved} / 10`;
+        }
+
+        function renderTrashItems() {
+            const container = document.getElementById('trash-container');
+            container.innerHTML = '';
+
+            // 計算網格分佈位置，避免重疊且不超出手機/平板視窗
+            const cols = 5;
+            const rows = 2;
+
+            gameState.stage1Questions.forEach((item, index) => {
+                const col = index % cols;
+                const row = Math.floor(index / cols);
+
+                // 計算百分比位置加上微幅隨機偏移
+                const leftPct = 5 + col * 18.5 + (Math.random() * 3 - 1.5);
+                const topPct = 6 + row * 44 + (Math.random() * 6 - 3);
+
+                const trashEl = document.createElement('div');
+                // 移除白色方形外框與背景，讓精緻垃圾物件直接漂浮在海面上！
+                trashEl.className = 'trash-item float-item absolute cursor-grab active:cursor-grabbing flex flex-col items-center justify-center select-none z-10 transition-transform hover:scale-110';
+                trashEl.style.left = `${leftPct}%`;
+                trashEl.style.top = `${topPct}%`;
+                trashEl.style.animationDelay = `${index * 0.25}s`;
+                trashEl.dataset.homeLeft = `${leftPct}%`;
+                trashEl.dataset.homeTop = `${topPct}%`;
+                trashEl.dataset.type = item.type;
+                trashEl.dataset.base = item.base;
+                trashEl.dataset.result = item.result;
+
+                const iconSvg = TRASH_ICONS[index % TRASH_ICONS.length];
+                trashEl.innerHTML = `
+                    <div class="relative flex flex-col items-center">
+                        <!-- 垃圾本體 SVG -->
+                        ${iconSvg}
+                        <!-- 貼在垃圾上的高對比單字標籤，無外框且清晰易讀 -->
+                        <div class="-mt-3 flex flex-col items-center pointer-events-none">
+                            <span class="font-black text-slate-900 bg-amber-200/95 border-2 border-slate-800 rounded-full px-3 py-0.5 text-base sm:text-xl leading-none shadow-md">
+                                ${item.base}
+                            </span>
+                        </div>
+                    </div>
+                `;
+
+                setupDragAndDrop(trashEl);
+                container.appendChild(trashEl);
+            });
+        }
+
+        // 支援滑鼠與觸控的通用拖曳邏輯
+        function setupDragAndDrop(el) {
+            let isDragging = false;
+            let startX, startY, origLeft, origTop;
+            const bins = document.querySelectorAll('.trash-bin');
+
+            const onPointerDown = (e) => {
+                e.preventDefault();
+                isDragging = true;
+                el.classList.remove('float-item');
+                el.style.zIndex = 50;
+                el.style.transition = 'none';
+                el.style.transform = 'scale(1.12)';
+
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                startX = clientX;
+                startY = clientY;
+                origLeft = el.offsetLeft;
+                origTop = el.offsetTop;
+
+                document.addEventListener('mousemove', onPointerMove);
+                document.addEventListener('mouseup', onPointerUp);
+                document.addEventListener('touchmove', onPointerMove, { passive: false });
+                document.addEventListener('touchend', onPointerUp);
+            };
+
+            const onPointerMove = (e) => {
+                if (!isDragging) return;
+                e.preventDefault();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+                const dx = clientX - startX;
+                const dy = clientY - startY;
+                el.style.left = `${origLeft + dx}px`;
+                el.style.top = `${origTop + dy}px`;
+
+                // 檢查是否懸停在垃圾桶上方
+                const elRect = el.getBoundingClientRect();
+                const elCenterX = elRect.left + elRect.width / 2;
+                const elCenterY = elRect.top + elRect.height / 2;
+
+                bins.forEach(bin => {
+                    const binRect = bin.getBoundingClientRect();
+                    if (
+                        elCenterX >= binRect.left &&
+                        elCenterX <= binRect.right &&
+                        elCenterY >= binRect.top &&
+                        elCenterY <= binRect.bottom
+                    ) {
+                        bin.classList.add('bin-highlight');
+                    } else {
+                        bin.classList.remove('bin-highlight');
+                    }
+                });
+            };
+
+            const onPointerUp = (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+
+                document.removeEventListener('mousemove', onPointerMove);
+                document.removeEventListener('mouseup', onPointerUp);
+                document.removeEventListener('touchmove', onPointerMove);
+                document.removeEventListener('touchend', onPointerUp);
+
+                const elRect = el.getBoundingClientRect();
+                const elCenterX = elRect.left + elRect.width / 2;
+                const elCenterY = elRect.top + elRect.height / 2;
+
+                let droppedBin = null;
+                bins.forEach(bin => {
+                    bin.classList.remove('bin-highlight');
+                    const binRect = bin.getBoundingClientRect();
+                    if (
+                        elCenterX >= binRect.left &&
+                        elCenterX <= binRect.right &&
+                        elCenterY >= binRect.top &&
+                        elCenterY <= binRect.bottom
+                    ) {
+                        droppedBin = bin;
+                    }
+                });
+
+                if (droppedBin) {
+                    const targetType = droppedBin.dataset.bin;
+                    const itemType = el.dataset.type;
+
+                    if (targetType === itemType) {
+                        // 分類正確！
+                        playSound('correct');
+                        updateScore(100);
+                        showToast(`✅ 太棒了！${el.dataset.base} ➔ ${el.dataset.result}`, true);
+                        el.style.transition = 'all 0.25s ease-in';
+                        el.style.transform = 'scale(0) rotate(180deg)';
+                        el.style.opacity = '0';
+                        setTimeout(() => el.remove(), 250);
+
+                        gameState.stage1Solved++;
+                        updateStage1Progress();
+
+                        // 檢查是否完成 10 題
+                        if (gameState.stage1Solved >= 10) {
+                            setTimeout(() => {
+                                playSound('win');
+                                document.getElementById('transition-screen').classList.remove('hidden');
+                            }, 600);
+                        }
+                    } else {
+                        // 分類錯誤！丟回海裡
+                        playSound('wrong');
+                        updateScore(-20);
+                        showToast(`❌ 哎呀！${el.dataset.base} 不是放這裡喔，再試一次！`, false);
+                        returnTrashHome(el, true);
+                    }
+                } else {
+                    // 沒有丟進任何垃圾桶，放回原位
+                    returnTrashHome(el, false);
+                }
+            };
+
+            el.addEventListener('mousedown', onPointerDown);
+            el.addEventListener('touchstart', onPointerDown, { passive: false });
+        }
+
+        function returnTrashHome(el, isError) {
+            el.style.transition = 'all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)';
+            el.style.left = el.dataset.homeLeft;
+            el.style.top = el.dataset.homeTop;
+            el.style.transform = 'scale(1)';
+            el.style.zIndex = 10;
+
+            if (isError) {
+                el.classList.add('animate-shake');
+                setTimeout(() => el.classList.remove('animate-shake'), 450);
+            }
+            setTimeout(() => {
+                el.classList.add('float-item');
+            }, 400);
+        }
+
+        // ==================== 5. 第二關邏輯：釣魚重組句子 ====================
+        function startStage2() {
+            document.getElementById('transition-screen').classList.add('hidden');
+            document.getElementById('stage1-screen').classList.add('hidden');
+            document.getElementById('stage2-screen').classList.remove('hidden');
+
+            document.getElementById('stage-badge').textContent = '第二關：文法釣魚';
+            document.getElementById('stage-badge').className = 'bg-sky-500 text-white font-bold px-3 py-1 rounded-full border-2 border-slate-800 text-sm sm:text-base';
+
+            // 從 30 句題庫中隨機抽取 3 句
+            gameState.stage2Sentences = shuffleArray(SENTENCE_POOL).slice(0, 3);
+            gameState.currentSentenceIdx = 0;
+
+            loadSentenceRound();
+            startFishLoop();
+        }
+
+        function loadSentenceRound() {
+            const sentenceObj = gameState.stage2Sentences[gameState.currentSentenceIdx];
+            gameState.currentSlotIdx = 0;
+
+            document.getElementById('progress-text').textContent = `釣魚回合：${gameState.currentSentenceIdx + 1} / 3`;
+            document.getElementById('sentence-round-badge').textContent = `第 ${gameState.currentSentenceIdx + 1} / 3 句`;
+            document.getElementById('chinese-prompt').textContent = sentenceObj.zh;
+
+            // 建立上方單字槽位
+            const slotsContainer = document.getElementById('sentence-slots');
+            slotsContainer.innerHTML = '';
+            sentenceObj.tokens.forEach((token, idx) => {
+                const slot = document.createElement('div');
+                slot.id = `slot-${idx}`;
+                slot.className = 'min-w-[44px] sm:min-w-[56px] h-10 sm:h-12 px-2.5 rounded-xl border-3 border-dashed border-slate-400 bg-slate-50 flex items-center justify-center font-black text-base sm:text-xl text-slate-800 transition-all';
+                slot.textContent = '';
+                slotsContainer.appendChild(slot);
+            });
+
+            // 生成對應的單字魚
+            spawnFishes(sentenceObj.tokens);
+        }
+
+        const FISH_COLORS = [
+            { body: '#fb923c', belly: '#fed7aa', fin: '#ea580c', stripe: '#ffffff' }, // 橘白小丑魚
+            { body: '#facc15', belly: '#fef08a', fin: '#ca8a04', stripe: '#38bdf8' }, // 黃藍熱帶魚
+            { body: '#f472b6', belly: '#fbcfe8', fin: '#db2777', stripe: '#fef08a' }, // 粉黃珊瑚魚
+            { body: '#a78bfa', belly: '#ddd6fe', fin: '#7c3aed', stripe: '#67e8f9' }, // 紫青神仙魚
+            { body: '#34d399', belly: '#a7f3d0', fin: '#059669', stripe: '#fde047' }  // 翠綠熱帶魚
+        ];
+
+        function spawnFishes(tokens) {
+            const fishContainer = document.getElementById('fish-container');
+            fishContainer.innerHTML = '';
+            gameState.fishEntities = [];
+
+            const containerWidth = fishContainer.clientWidth || window.innerWidth;
+            const containerHeight = fishContainer.clientHeight || 300;
+
+            // 打亂順序避免魚群照順序排列
+            const indexedTokens = tokens.map((word, originalIdx) => ({ word, originalIdx }));
+            const shuffled = shuffleArray(indexedTokens);
+
+            shuffled.forEach((item, i) => {
+                const color = FISH_COLORS[i % FISH_COLORS.length];
+                const fishEl = document.createElement('div');
+                fishEl.className = 'fish-entity absolute cursor-pointer select-none transition-transform hover:scale-110 active:scale-95 z-20';
+                
+                // 根據單字長度動態調整魚的寬度
+                const isPunctuation = item.word === '.' || item.word === '?';
+                const fishWidth = isPunctuation ? 84 : Math.max(104, item.word.length * 14 + 58);
+                const fishHeight = 62;
+
+                // 均勻分佈初始 Y 軸高度，避免完全重疊
+                const laneCount = Math.min(shuffled.length, 5);
+                const lane = i % laneCount;
+                const y = 22 + (lane / laneCount) * (containerHeight - 100) + (Math.random() * 14 - 7);
+                const x = 30 + Math.random() * Math.max(100, containerWidth - fishWidth - 60);
+                const dir = Math.random() > 0.5 ? 1 : -1;
+                const speed = (0.45 + Math.random() * 0.45) * dir;
+
+                fishEl.style.width = `${fishWidth}px`;
+                fishEl.style.height = `${fishHeight}px`;
+                fishEl.style.left = `${x}px`;
+                fishEl.style.top = `${y}px`;
+
+                // 繪製高精細度立體卡通熱帶魚 SVG + 單字標籤
+                fishEl.innerHTML = `
+                    <div class="relative w-full h-full flex items-center justify-center">
+                        <svg viewBox="0 0 130 68" preserveAspectRatio="none" class="w-full h-full drop-shadow-[0_5px_4px_rgba(15,23,42,0.4)] fish-svg" style="transform: scaleX(${dir})">
+                            <!-- 可愛圓潤魚尾巴 -->
+                            <path d="M 22 34 L 4 14 Q 0 34 4 54 Z" fill="${color.fin}" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round" class="fish-tail"/>
+                            <!-- 背鰭 -->
+                            <path d="M 48 14 Q 65 2 82 14" fill="${color.fin}" stroke="#1e293b" stroke-width="3.2" stroke-linejoin="round"/>
+                            <!-- 腹鰭 -->
+                            <path d="M 55 53 Q 68 64 78 53" fill="${color.fin}" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+                            <!-- 魚身體主體 -->
+                            <ellipse cx="68" cy="34" rx="48" ry="23" fill="${color.body}" stroke="#1e293b" stroke-width="3.5"/>
+                            <!-- 亮色魚肚漸層 -->
+                            <path d="M 32 42 Q 68 58 104 42 Q 68 50 32 42 Z" fill="${color.belly}" opacity="0.85"/>
+                            <!-- 身體條紋與鱗片高光 -->
+                            <path d="M 42 16 Q 48 34 42 52" fill="none" stroke="${color.stripe}" stroke-width="4" opacity="0.75"/>
+                            <path d="M 55 15 Q 72 12 88 17" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+                            <!-- 魚鰓弧線 -->
+                            <path d="M 90 22 Q 85 34 90 46" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+                            <!-- 靈動大眼睛 -->
+                            <circle cx="101" cy="27" r="6" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                            <circle cx="103" cy="27" r="3" fill="#1e293b"/>
+                            <circle cx="104" cy="25.5" r="1.2" fill="#ffffff"/>
+                            <!-- 腮紅與微笑嘴巴 -->
+                            <ellipse cx="104" cy="36" rx="3.5" ry="2" fill="#fb7185" opacity="0.75"/>
+                            <path d="M 108 39 Q 113 42 116 38" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+                        </svg>
+                        <span class="absolute font-black text-slate-900 bg-white/95 px-2.5 py-0.5 rounded-xl border-2 border-slate-800 text-sm sm:text-lg tracking-wide shadow-sm pointer-events-none">
+                            ${item.word}
+                        </span>
+                    </div>
+                `;
+
+                const entity = {
+                    el: fishEl,
+                    word: item.word,
+                    x,
+                    y,
+                    width: fishWidth,
+                    height: fishHeight,
+                    vx: speed,
+                    caught: false
+                };
+
+                // 點擊釣魚事件
+                fishEl.addEventListener('pointerdown', (e) => {
+                    e.stopPropagation();
+                    handleFishClick(entity);
+                });
+
+                fishContainer.appendChild(fishEl);
+                gameState.fishEntities.push(entity);
+            });
+        }
+
+        // 魚群游動動畫迴圈
+        function startFishLoop() {
+            cancelAnimationFrame(gameState.animationFrameId);
+            function update() {
+                const container = document.getElementById('fish-container');
+                if (!container) return;
+                const maxW = container.clientWidth;
+
+                gameState.fishEntities.forEach(fish => {
+                    if (fish.caught) return;
+                    fish.x += fish.vx;
+
+                    // 碰到左右邊界轉向
+                    if (fish.x <= 10) {
+                        fish.x = 10;
+                        fish.vx = Math.abs(fish.vx);
+                        fish.el.querySelector('.fish-svg').style.transform = 'scaleX(1)';
+                    } else if (fish.x + fish.width >= maxW - 10) {
+                        fish.x = maxW - fish.width - 10;
+                        fish.vx = -Math.abs(fish.vx);
+                        fish.el.querySelector('.fish-svg').style.transform = 'scaleX(-1)';
+                    }
+
+                    fish.el.style.left = `${fish.x}px`;
+                });
+
+                gameState.animationFrameId = requestAnimationFrame(update);
+            }
+            update();
+        }
+
+        // 甩出釣線動畫
+        function castFishingLine(targetEl) {
+            const oceanRect = document.getElementById('ocean-fish-zone').getBoundingClientRect();
+            const fishRect = targetEl.getBoundingClientRect();
+            const targetX = fishRect.left - oceanRect.left + fishRect.width / 2;
+            const targetY = fishRect.top - oceanRect.top + fishRect.height / 2;
+
+            const line = document.getElementById('fishing-line');
+            const hook = document.getElementById('fishing-hook');
+
+            line.setAttribute('x1', '125');
+            line.setAttribute('y1', '0');
+            line.setAttribute('x2', targetX);
+            line.setAttribute('y2', targetY);
+            line.setAttribute('opacity', '1');
+
+            hook.setAttribute('cx', targetX);
+            hook.setAttribute('cy', targetY);
+            hook.setAttribute('opacity', '1');
+
+            setTimeout(() => {
+                line.setAttribute('opacity', '0');
+                hook.setAttribute('opacity', '0');
+            }, 350);
+        }
+
+        // 處理釣魚點擊
+        function handleFishClick(fish) {
+            if (fish.caught) return;
+
+            const sentenceObj = gameState.stage2Sentences[gameState.currentSentenceIdx];
+            const expectedWord = sentenceObj.tokens[gameState.currentSlotIdx];
+
+            castFishingLine(fish.el);
+
+            if (fish.word === expectedWord) {
+                // 釣對單字！
+                playSound('catch');
+                fish.caught = true;
+                updateScore(50);
+
+                // 魚兒飛起消失動畫
+                fish.el.style.transition = 'all 0.35s ease-out';
+                fish.el.style.transform = 'translateY(-120px) scale(0.3)';
+                fish.el.style.opacity = '0';
+                setTimeout(() => {
+                    fish.el.style.display = 'none';
+                }, 350);
+
+                // 填入上方句子槽位
+                const slot = document.getElementById(`slot-${gameState.currentSlotIdx}`);
+                slot.textContent = fish.word;
+                slot.className = 'min-w-[44px] sm:min-w-[56px] h-10 sm:h-12 px-3 rounded-xl border-3 border-slate-800 bg-amber-300 flex items-center justify-center font-black text-base sm:text-xl text-slate-900 shadow-sm transform scale-105 transition-all';
+
+                gameState.currentSlotIdx++;
+
+                // 檢查是否整句完成
+                if (gameState.currentSlotIdx >= sentenceObj.tokens.length) {
+                    playSound('correct');
+                    updateScore(150);
+                    showToast('🎉 太棒了！已成功裝滿一箱魚！', true);
+
+                    setTimeout(() => {
+                        gameState.currentSentenceIdx++;
+                        if (gameState.currentSentenceIdx < 3) {
+                            loadSentenceRound();
+                        } else {
+                            // 全部 3 回合釣魚完成！進入勝利畫面
+                            finishAllStages();
+                        }
+                    }, 1200);
+                }
+            } else {
+                // 釣錯單字順序
+                playSound('wrong');
+                updateScore(-15);
+                showToast(`🐟 這隻魚是 "${fish.word}"，順序不對喔！`, false);
+                fish.el.classList.add('animate-shake');
+                setTimeout(() => fish.el.classList.remove('animate-shake'), 400);
+            }
+        }
+
+        // 放生最後一隻釣起的魚（復原上一步）
+        function undoLastFish() {
+            if (gameState.currentSlotIdx <= 0) return;
+
+            gameState.currentSlotIdx--;
+            const slot = document.getElementById(`slot-${gameState.currentSlotIdx}`);
+            const wordToReturn = slot.textContent;
+
+            // 清空槽位
+            slot.textContent = '';
+            slot.className = 'min-w-[44px] sm:min-w-[56px] h-10 sm:h-12 px-2.5 rounded-xl border-3 border-dashed border-slate-400 bg-slate-50 flex items-center justify-center font-black text-base sm:text-xl text-slate-800 transition-all';
+
+            // 找到對應已釣起的魚並放回海裡
+            const fishToRestore = gameState.fishEntities.find(f => f.caught && f.word === wordToReturn);
+            if (fishToRestore) {
+                fishToRestore.caught = false;
+                fishToRestore.el.style.display = 'block';
+                fishToRestore.el.style.transition = 'none';
+                fishToRestore.el.style.transform = 'scale(1)';
+                fishToRestore.el.style.opacity = '1';
+            }
+        }
+
+        // ==================== 6. 遊戲結束結算 ====================
+        function finishAllStages() {
+            clearInterval(gameState.timerInterval);
+            cancelAnimationFrame(gameState.animationFrameId);
+            playSound('win');
+
+            document.getElementById('stage2-screen').classList.add('hidden');
+            document.getElementById('game-header').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('hidden');
+
+            document.getElementById('final-time').textContent = document.getElementById('timer-display').textContent;
+            document.getElementById('final-score').textContent = gameState.score;
+        }
+    </script>
+</body>
+</html>
