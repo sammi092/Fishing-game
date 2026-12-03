@@ -11,13 +11,16 @@
     <!-- 引入圓潤可愛的字體 -->
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
     <style>
-        body {
+        html, body {
             font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+            width: 100%;
             height: 100dvh; /* 完美適應平板瀏覽器動態高度，避免底部被網址列遮擋 */
             overflow: hidden;
-            touch-action: none; /* 防止手機/平板拖曳時畫面捲動 */
+            touch-action: manipulation; /* 徹底停用瀏覽器雙擊放大 (Double-tap to zoom) */
+            overscroll-behavior: none;
             user-select: none;
             -webkit-user-select: none;
+            -webkit-touch-callout: none;
         }
 
         /* 卡通描邊與陰影效果 */
@@ -136,6 +139,9 @@
                 <span>⭐</span>
                 <span id="score-display">0</span>
             </div>
+            <button onclick="resetViewportZoom()" class="bg-sky-200 px-2.5 h-9 rounded-full border-3 border-slate-800 font-black text-slate-800 text-xs sm:text-sm hover:bg-sky-100 flex items-center gap-1 shadow-[0_3px_0_#1e293b] active:translate-y-0.5 cursor-pointer" title="畫面被放大時點此復原">
+                🔍<span class="hidden sm:inline">復原大小</span>
+            </button>
             <button onclick="toggleSound()" id="sound-btn" class="bg-white w-9 h-9 rounded-full border-3 border-slate-800 text-base hover:bg-slate-100 flex items-center justify-center shadow-[0_3px_0_#1e293b] active:translate-y-0.5 cursor-pointer" title="開關音效">
                 🔊
             </button>
@@ -754,6 +760,36 @@
             gameState.soundEnabled = !gameState.soundEnabled;
             document.getElementById('sound-btn').textContent = gameState.soundEnabled ? '🔊' : '🔇';
         }
+
+        // ==================== 平板防誤觸放大與一鍵復原比例機制 ====================
+        function resetViewportZoom() {
+            const viewport = document.querySelector('meta[name="viewport"]');
+            if (viewport) {
+                // 透過重新設定 viewport 強制瀏覽器將縮放比例重置為 100%
+                viewport.setAttribute('content', 'width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no');
+            }
+            window.scrollTo(0, 0);
+            showToast('🔍 已將畫面恢復為 100% 正常大小！', true);
+        }
+
+        // 攔截 iOS Safari / iPadOS 雙指捏合放大手勢
+        document.addEventListener('gesturestart', function (e) {
+            e.preventDefault();
+        }, { passive: false });
+
+        document.addEventListener('gesturechange', function (e) {
+            e.preventDefault();
+        }, { passive: false });
+
+        // 攔截快速連點兩下觸發的系統智慧放大 (Double-tap zoom)
+        let lastTouchEndTime = 0;
+        document.addEventListener('touchend', function (e) {
+            const now = Date.now();
+            if (now - lastTouchEndTime <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEndTime = now;
+        }, { passive: false });
 
         // 顯示浮動提示訊息
         let toastTimeout;
